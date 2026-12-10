@@ -1,0 +1,145 @@
+@import "tailwindcss";
+
+:root {
+  --bg-primary: #070914;
+  --bg-secondary: #0d1021;
+  --bg-card: #13172c;
+  --bg-card-elevated: #191e38;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --electric-blue: #2979ff;
+  --violet: #7c3aed;
+  --accent-cyan: #24d5f5;
+  --income: #21c77a;
+  --expense: #ff5b70;
+  --text-primary: #ffffff;
+  --text-secondary: #9aa0bd;
+}
+
+[data-theme="light"] {
+  --bg-primary: #f4f6fb;
+  --bg-secondary: #ffffff;
+  --bg-card: #ffffff;
+  --bg-card-elevated: #eef2ff;
+  --border-subtle: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.18);
+  --electric-blue: #168bff;
+  --violet: #782bff;
+  --accent-cyan: #0ea5e9;
+  --income: #16a34a;
+  --expense: #e11d48;
+  --text-primary: #0b1024;
+  --text-secondary: #58607d;
+}
+
+html,
+body {
+  background-color: var(--bg-primary);
+  background-image:
+    radial-gradient(circle at 85% 8%, rgba(124, 58, 237, 0.16), transparent 40%),
+    radial-gradient(circle at 12% 88%, rgba(22, 139, 255, 0.12), transparent 42%);
+  background-attachment: fixed;
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+
+[data-theme="light"] body {
+  background-image: none;
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.pl-safe {
+  padding-left: env(safe-area-inset-left, 0px);
+}
+.pr-safe {
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.finvy-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+}
+
+.finvy-glass {
+  background: rgba(11, 14, 30, 0.92);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--border-subtle);
+}
+
+[data-theme="light"] .finvy-glass {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.finvy-hero-card {
+  background: linear-gradient(135deg, #171c38 0%, #241b4e 52%, #4c1d95 100%);
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  box-shadow: 0 18px 40px -16px rgba(124, 58, 237, 0.45);
+}
+
+.finvy-gradient {
+  background: linear-gradient(90deg, #3b82f6 0%, #7c3aed 55%, #9333ea 100%);
+  box-shadow: 0 8px 24px -6px rgba(124, 58, 237, 0.48);
+}
+
+.finvy-gradient-text {
+  background: linear-gradient(90deg, #38bdf8 0%, #818cf8 48%, #a855f7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.touch-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--text-primary);
+  -webkit-box-shadow: 0 0 0 1000px var(--bg-card) inset;
+  caret-color: var(--text-primary);
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .finvy-card,
+  .finvy-glass {
+    background: #ffffff !important;
+    border: 1px solid #d1d5db !important;
+    box-shadow: none !important;
+    color: #000000 !important;
+  }
+}

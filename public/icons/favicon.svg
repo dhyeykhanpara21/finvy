@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B0E20" />
+      <stop offset="100%" stop-color="#17143A" />
+    </linearGradient>
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#24D5F5" />
+      <stop offset="50%" stop-color="#168BFF" />
+      <stop offset="100%" stop-color="#782BFF" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bg)" />
+  <path d="M16 17 L44 10 L47 18 L18 23 Z" fill="#24D5F5" />
+  <path d="M18 22 L48 16 L50 24 L20 27 Z" fill="#782BFF" />
+  <rect x="13" y="24" width="38" height="25" rx="7" fill="#F8FAFC" stroke="url(#g)" stroke-width="3" />
+  <text x="27" y="42" font-size="19" font-weight="800" fill="#0B1024" font-family="system-ui, -apple-system, sans-serif">₹</text>
+  <circle cx="45" cy="36.5" r="4" fill="#782BFF" />
+  <circle cx="45" cy="36.5" r="1.5" fill="#FFFFFF" />
+</svg>
