@@ -1,4 +1,4 @@
-const CACHE_VERSION = "finvy-shell-v1";
+const CACHE_VERSION = "finvy-shell-v2";
 const SHELL_ASSETS = [
   "/",
   "/index.html",
@@ -59,7 +59,15 @@ self.addEventListener("fetch", (event) => {
         })
         .catch(async () => {
           const cachedShell = await caches.match("/index.html");
-          return cachedShell || (await caches.match("/offline.html"));
+          if (cachedShell) return cachedShell;
+          const cachedOffline = await caches.match("/offline.html");
+          return (
+            cachedOffline ||
+            new Response("Offline. Please check your internet connection.", {
+              status: 503,
+              headers: { "Content-Type": "text/plain" },
+            })
+          );
         })
     );
     return;
@@ -70,13 +78,18 @@ self.addEventListener("fetch", (event) => {
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)
         .then((response) => {
-          if (response.ok && (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/brand/"))) {
+          if (
+            response.ok &&
+            (url.pathname.startsWith("/assets/") ||
+              url.pathname.startsWith("/icons/") ||
+              url.pathname.startsWith("/brand/"))
+          ) {
             const copy = response.clone();
             caches.open(CACHE_VERSION).then((c) => c.put(request, copy));
           }
           return response;
         })
-        .catch(() => cached);
+        .catch(() => cached || new Response("", { status: 504 }));
       return cached || networkFetch;
     })
   );

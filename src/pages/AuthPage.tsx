@@ -109,7 +109,17 @@ export default function AuthPage({ onAuthSuccess }: { onAuthSuccess: () => void 
 
   const handleGoogleSignIn = async () => {
     setError(null);
-    await authClient.signIn.social({ provider: "google", callbackURL: "/" });
+    setLoading(true);
+    try {
+      const res = await authClient.signIn.social({ provider: "google", callbackURL: "/" });
+      if (res?.error) {
+        setError(res.error.message || "Google sign-in failed");
+      }
+    } catch (err) {
+      setError((err as Error).message || "Google sign-in failed");
+    } finally {
+      setLoading(false);
+    }
   };
 
   if (mode === "welcome1") {

@@ -7,9 +7,16 @@ import * as schema from "./schema.js";
 
 export type AppDb = LibSQLDatabase<typeof schema>;
 
+function sanitizeEnvValue(val: string | undefined): string | undefined {
+  if (!val) return undefined;
+  const trimmed = val.trim().replace(/^["']|["']$/g, "");
+  return trimmed || undefined;
+}
+
 function resolveDefaultDbUrl(): string {
-  if (process.env.TURSO_DATABASE_URL) {
-    return process.env.TURSO_DATABASE_URL;
+  const envUrl = sanitizeEnvValue(process.env.TURSO_DATABASE_URL);
+  if (envUrl) {
+    return envUrl;
   }
   if (process.env.VERCEL) {
     throw new Error(
@@ -19,18 +26,30 @@ function resolveDefaultDbUrl(): string {
   return "file:./local.db";
 }
 
+export function getSafeDbHost(): string | null {
+  const url = sanitizeEnvValue(process.env.TURSO_DATABASE_URL);
+  if (!url) return null;
+  try {
+    return new URL(url.replace(/^libsql:/i, "https:")).hostname || null;
+  } catch {
+    return "invalid-url";
+  }
+}
+
 export function createDbClient(
   url: string = resolveDefaultDbUrl(),
-  authToken: string | undefined = process.env.TURSO_AUTH_TOKEN || undefined
+  authToken: string | undefined = sanitizeEnvValue(process.env.TURSO_AUTH_TOKEN)
 ): { client: Client; db: AppDb } {
+  const cleanUrl = sanitizeEnvValue(url) || url;
+  const cleanToken = sanitizeEnvValue(authToken);
   const isRemote =
-    url.startsWith("libsql://") || url.startsWith("https://") || url.startsWith("http://");
+    cleanUrl.startsWith("libsql://") || cleanUrl.startsWith("https://") || cleanUrl.startsWith("http://");
 
   if (isRemote) {
     // Pure HTTP/Web client avoids native libsql .node binary issues in Vercel Serverless Functions
     const client = createWebClient({
-      url,
-      authToken: authToken || undefined,
+      url: cleanUrl,
+      authToken: cleanToken || undefined,
     });
     const db = drizzleWeb(client, { schema }) as unknown as AppDb;
     return { client, db };
@@ -41,8 +60,8 @@ export function createDbClient(
   const { drizzle } = req("drizzle-orm/libsql") as typeof import("drizzle-orm/libsql");
 
   const client = createClient({
-    url,
-    authToken: authToken || undefined,
+    url: cleanUrl,
+    authToken: cleanToken || undefined,
   });
   const db = drizzle(client, { schema }) as unknown as AppDb;
   return { client, db };

@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { db as defaultDb, type AppDb } from "./db/index.js";
+import { sql } from "drizzle-orm";
+import { db as defaultDb, getSafeDbHost, type AppDb } from "./db/index.js";
 import { auth as defaultAuth, type AppAuth } from "./auth.js";
 import type { AppVariables } from "./middleware/auth.js";
 import { rateLimit } from "./middleware/rateLimit.js";
@@ -54,22 +55,53 @@ export function createApp(deps?: { db?: AppDb; auth?: AppAuth }) {
   app.use("/api/receipts/*", rateLimit({ windowMs: 60_000, max: 30, keyPrefix: "receipt" }));
   app.use("/api/*", rateLimit({ windowMs: 60_000, max: 300, keyPrefix: "api" }));
 
-  app.get("/api/health", (c) => {
+  app.get("/api/health", async (c) => {
+    let tursoConnected = false;
+    let tursoSchemaReady = false;
+    let tursoError: string | undefined;
+    try {
+      const rows = await database.all<{ name: string }>(
+        sql`SELECT name FROM sqlite_master WHERE type='table' AND name='user'`
+      );
+      tursoConnected = true;
+      tursoSchemaReady = Array.isArray(rows) && rows.length > 0;
+    } catch (err) {
+      tursoError = err instanceof Error ? err.message : "Database connection check failed";
+    }
+
     return c.json({
       status: "ok",
       service: "finvy-api",
-      tursoConfigured: Boolean(process.env.TURSO_DATABASE_URL),
+      tursoConfigured: Boolean(process.env.TURSO_DATABASE_URL?.trim()),
+      tursoConnected,
+      tursoSchemaReady,
+      tursoHost: getSafeDbHost(),
+      ...(tursoError ? { tursoError } : {}),
       googleOAuthEnabled: Boolean(
-        process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+        process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim()
       ),
-      vapidPublicKey: process.env.VITE_VAPID_PUBLIC_KEY || null,
+      vapidPublicKey: process.env.VITE_VAPID_PUBLIC_KEY?.trim() || null,
       timestamp: new Date().toISOString(),
     });
   });
 
   // Better Auth routes
-  app.on(["POST", "GET"], "/api/auth/*", (c) => {
-    return authInstance.handler(c.req.raw);
+  app.on(["POST", "GET"], "/api/auth/*", async (c) => {
+    const res = await authInstance.handler(c.req.raw);
+    if (res.status >= 500) {
+      const bodyText = await res.clone().text().catch(() => "");
+      if (!bodyText) {
+        console.error(`[auth] Empty ${res.status} response on ${c.req.method} ${c.req.path}`);
+        return c.json(
+          {
+            error:
+              "Authentication database error. Verify TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in Vercel settings.",
+          },
+          500
+        );
+      }
+    }
+    return res;
   });
 
   // Domain API routes

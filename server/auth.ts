@@ -5,9 +5,9 @@ import { ensureUserProvisioned } from "./db/provision.js";
 import { sendTransactionalEmail } from "./services/email.js";
 
 export function createAuth(database: AppDb = defaultDb) {
-  const googleConfigured = Boolean(
-    process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
-  );
+  const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
+  const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+  const googleConfigured = Boolean(googleClientId && googleClientSecret);
 
   const baseTrustedOrigins = [
     "http://localhost:5173",
@@ -16,11 +16,11 @@ export function createAuth(database: AppDb = defaultDb) {
     "http://127.0.0.1:4173",
     "http://localhost:8787",
     "http://127.0.0.1:8787",
-    process.env.APP_URL,
-    process.env.BETTER_AUTH_URL,
-    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
+    process.env.APP_URL?.trim(),
+    process.env.BETTER_AUTH_URL?.trim(),
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL.trim()}` : undefined,
     process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.trim()}`
       : undefined,
   ].filter((v): v is string => Boolean(v));
 
@@ -43,12 +43,12 @@ export function createAuth(database: AppDb = defaultDb) {
   };
 
   const baseURL =
-    process.env.BETTER_AUTH_URL ||
-    process.env.APP_URL ||
+    process.env.BETTER_AUTH_URL?.trim() ||
+    process.env.APP_URL?.trim() ||
     (process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.trim()}`
       : process.env.VERCEL_URL
-      ? `https://${process.env.VERCEL_URL}`
+      ? `https://${process.env.VERCEL_URL.trim()}`
       : "http://localhost:5173");
 
   return betterAuth({
@@ -62,7 +62,7 @@ export function createAuth(database: AppDb = defaultDb) {
       },
     }),
     secret:
-      process.env.BETTER_AUTH_SECRET ||
+      process.env.BETTER_AUTH_SECRET?.trim() ||
       "finvy-dev-only-secret-change-in-production-32chars",
     baseURL,
     trustedOrigins,
@@ -108,8 +108,8 @@ export function createAuth(database: AppDb = defaultDb) {
       ? {
           socialProviders: {
             google: {
-              clientId: process.env.GOOGLE_CLIENT_ID!,
-              clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+              clientId: googleClientId!,
+              clientSecret: googleClientSecret!,
             },
           },
         }
