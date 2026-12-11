@@ -27,17 +27,29 @@ export function createAuth(database: AppDb = defaultDb) {
   const trustedOrigins = (request?: Request): string[] => {
     const origins = [...baseTrustedOrigins];
     const reqOrigin = request?.headers.get("origin");
-    if (
-      reqOrigin &&
-      (process.env.NODE_ENV !== "production" ||
+    if (reqOrigin) {
+      const isDevOrLan =
+        process.env.NODE_ENV !== "production" ||
         /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:\d+)?$/.test(
           reqOrigin
-        ))
-    ) {
-      origins.push(reqOrigin);
+        );
+      const isVercelOrigin =
+        Boolean(process.env.VERCEL) && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(reqOrigin);
+      if (isDevOrLan || isVercelOrigin) {
+        origins.push(reqOrigin);
+      }
     }
     return origins;
   };
+
+  const baseURL =
+    process.env.BETTER_AUTH_URL ||
+    process.env.APP_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "http://localhost:5173");
 
   return betterAuth({
     database: drizzleAdapter(database, {
@@ -52,7 +64,7 @@ export function createAuth(database: AppDb = defaultDb) {
     secret:
       process.env.BETTER_AUTH_SECRET ||
       "finvy-dev-only-secret-change-in-production-32chars",
-    baseURL: process.env.BETTER_AUTH_URL || process.env.APP_URL || "http://localhost:5173",
+    baseURL,
     trustedOrigins,
     emailAndPassword: {
       enabled: true,

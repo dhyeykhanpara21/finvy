@@ -58,6 +58,7 @@ export function createApp(deps?: { db?: AppDb; auth?: AppAuth }) {
     return c.json({
       status: "ok",
       service: "finvy-api",
+      tursoConfigured: Boolean(process.env.TURSO_DATABASE_URL),
       googleOAuthEnabled: Boolean(
         process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
       ),
