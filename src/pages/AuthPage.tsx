@@ -452,7 +452,7 @@ export default function AuthPage({ onAuthSuccess }: { onAuthSuccess: () => void 
           </form>
         )}
 
-        {mode === "signin" && (
+        {(mode === "signin" || mode === "signup") && (
           <>
             <div className="relative py-1">
               <div className="absolute inset-0 flex items-center">

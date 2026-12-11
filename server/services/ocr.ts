@@ -1,3 +1,4 @@
+import os from "node:os";
 import { toMinorUnits } from "../../shared/money";
 
 export interface ExtractedReceiptData {
@@ -60,7 +61,6 @@ export function parseReceiptText(rawText: string, provider = "local-parser"): Ex
     .map((l) => l.trim())
     .filter((l) => l.length > 0);
 
-  // Merchant heuristic: first non-numeric meaningful line at the top
   let merchant = "";
   for (const line of lines.slice(0, 6)) {
     if (
@@ -73,9 +73,9 @@ export function parseReceiptText(rawText: string, provider = "local-parser"): Ex
     }
   }
 
-  // Total amount extraction: prioritize lines containing total/payable/amount
   let amountMinor: number | null = null;
-  const totalLineRegex = /(grand\s*total|net\s*amount|total\s*payable|amount\s*paid|total\s*amt|total)\s*[:\-]?\s*(?:₹|rs\.?|inr)?\s*([\d,]+(?:\.\d{1,2})?)/i;
+  const totalLineRegex =
+    /(grand\s*total|net\s*amount|total\s*payable|amount\s*paid|total\s*amt|total)\s*[:\-]?\s*(?:₹|rs\.?|inr)?\s*([\d,]+(?:\.\d{1,2})?)/i;
   for (let i = lines.length - 1; i >= 0; i--) {
     const match = lines[i].match(totalLineRegex);
     if (match && match[2]) {
@@ -91,7 +91,6 @@ export function parseReceiptText(rawText: string, provider = "local-parser"): Ex
     }
   }
 
-  // Fallback: largest currency-like figure in the text
   if (amountMinor === null) {
     const currencyMatches = [...rawText.matchAll(/(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)/gi)];
     let maxVal = 0;
@@ -106,7 +105,6 @@ export function parseReceiptText(rawText: string, provider = "local-parser"): Ex
     if (maxVal > 0) amountMinor = maxVal;
   }
 
-  // Date extraction
   let date: string | null = null;
   const isoMatch = rawText.match(/\b(20\d{2})[-/](\d{1,2})[-/](\d{1,2})\b/);
   const dmyMatch = rawText.match(/\b(\d{1,2})[-/](\d{1,2})[-/](20\d{2})\b/);
@@ -120,7 +118,6 @@ export function parseReceiptText(rawText: string, provider = "local-parser"): Ex
     }
   }
 
-  // Line items extraction
   const lineItems: Array<{ description: string; amountMinor: number | null }> = [];
   const itemRegex = /^([a-zA-Z0-9\s&().,-]{3,45})\s+(?:₹|rs\.?)?\s*([\d,]+\.\d{2}|\d{2,6})$/i;
   for (const line of lines) {
@@ -139,7 +136,6 @@ export function parseReceiptText(rawText: string, provider = "local-parser"): Ex
     if (lineItems.length >= 12) break;
   }
 
-  // Category suggestion
   let suggestedCategory = "Others";
   for (const entry of CATEGORY_KEYWORDS) {
     if (entry.patterns.test(rawText)) {
@@ -160,6 +156,10 @@ export function parseReceiptText(rawText: string, provider = "local-parser"): Ex
   };
 }
 
+/**
+ * Built-in zero-API-key receipt OCR using Tesseract.js (cached in OS tmpdir for serverless compatibility)
+ * and PDF text stream parsing.
+ */
 export async function runReceiptOcr(params: {
   buffer: Buffer;
   mimeType: string;
@@ -167,76 +167,23 @@ export async function runReceiptOcr(params: {
 }): Promise<ExtractedReceiptData> {
   const { buffer, mimeType, filename } = params;
 
-  // Optional Gemini Vision API if configured
-  if (process.env.OCR_PROVIDER === "gemini" && process.env.GEMINI_API_KEY && mimeType.startsWith("image/")) {
-    try {
-      const base64 = buffer.toString("base64");
-      const resp = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  {
-                    text: "Extract receipt JSON with keys: merchant (string), totalAmount (number in major currency), date (YYYY-MM-DD or null), suggestedCategory (one of Food, Grocery, Shopping, Transportation, Fuel, Education, Health, Entertainment, Rent, Bills, Subscriptions, Travel, EMI, Personal, Business, Others), lineItems (array of {description, amount}). Return ONLY valid JSON.",
-                  },
-                  { inline_data: { mime_type: mimeType, data: base64 } },
-                ],
-              },
-            ],
-          }),
-        }
-      );
-      if (resp.ok) {
-        const json = (await resp.json()) as {
-          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-        };
-        const raw = json.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        const cleaned = raw.replace(/```json|```/g, "").trim();
-        const parsed = JSON.parse(cleaned);
-        return {
-          merchant: String(parsed.merchant || "Unknown Merchant"),
-          amountMinor:
-            typeof parsed.totalAmount === "number" ? toMinorUnits(parsed.totalAmount) : null,
-          date: parsed.date || null,
-          suggestedCategory: parsed.suggestedCategory || "Others",
-          lineItems: Array.isArray(parsed.lineItems)
-            ? parsed.lineItems.map((i: { description?: string; amount?: number }) => ({
-                description: String(i.description || "Item"),
-                amountMinor: typeof i.amount === "number" ? toMinorUnits(i.amount) : null,
-              }))
-            : [],
-          rawText: cleaned,
-          provider: "gemini-vision",
-          confidence: 0.92,
-        };
-      }
-    } catch (err) {
-      console.warn("[ocr] Gemini Vision fallback to local OCR:", (err as Error).message);
-    }
-  }
-
-  // Local PDF text heuristic
   if (mimeType === "application/pdf") {
     const ascii = buffer.toString("latin1");
     const textTokens = [...ascii.matchAll(/\(([^()]{2,120})\)/g)]
       .map((m) => m[1])
       .join("\n");
-    const parsed = parseReceiptText(textTokens || filename, "local-pdf-parser");
-    return parsed;
+    return parseReceiptText(textTokens || filename, "built-in-pdf-parser");
   }
 
-  // Local Tesseract.js OCR for images
   if (mimeType.startsWith("image/")) {
     try {
       const { createWorker } = await import("tesseract.js");
-      const worker = await createWorker("eng");
+      const worker = await createWorker("eng", 1, {
+        cachePath: os.tmpdir(),
+      });
       try {
         const result = await worker.recognize(buffer);
-        return parseReceiptText(result.data.text || "", "tesseract-local");
+        return parseReceiptText(result.data.text || "", "tesseract-built-in");
       } finally {
         await worker.terminate();
       }

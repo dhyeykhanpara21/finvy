@@ -38,39 +38,55 @@ export default function NotificationsPage({ userId }: { userId: string }) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notifications", userId] }),
   });
 
+  const urlBase64ToUint8Array = (base64String: string) => {
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) {
+      outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+  };
+
   const enableWebPush = async () => {
     setPushStatus(null);
-    if (!pwa.supportsPush) {
-      setPushStatus(
-        "Web Push requires iOS 16.4+ with FINVY installed to your Home Screen, or a supported desktop browser."
-      );
-      return;
-    }
-    const perm = await Notification.requestPermission();
-    if (perm !== "granted") {
-      setPushStatus("Notification permission was not granted.");
-      return;
-    }
+    try {
+      if (!pwa.supportsPush) {
+        setPushStatus(
+          "Web Push requires iOS 16.4+ with FINVY installed to your Home Screen, or a supported desktop browser."
+        );
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") {
+        setPushStatus("Notification permission was not granted.");
+        return;
+      }
 
-    const health = await apiFetch<{ vapidPublicKey: string | null }>("/api/health");
-    if (!health.vapidPublicKey) {
-      setPushStatus(
-        "Browser permission granted! Configure VITE_VAPID_PUBLIC_KEY & VAPID_PRIVATE_KEY on the server to push background alerts."
-      );
-      return;
-    }
+      const health = await apiFetch<{ vapidPublicKey: string | null }>("/api/health");
+      const vapidKey = health.vapidPublicKey || import.meta.env.VITE_VAPID_PUBLIC_KEY;
+      if (!vapidKey) {
+        setPushStatus(
+          "Browser permission granted! Configure VITE_VAPID_PUBLIC_KEY & VAPID_PRIVATE_KEY on the server to push background alerts."
+        );
+        return;
+      }
 
-    const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: health.vapidPublicKey,
-    });
-    const json = sub.toJSON();
-    await apiFetch("/api/notifications/push-subscribe", {
-      method: "POST",
-      body: JSON.stringify(json),
-    });
-    setPushStatus("Push alerts enabled for this device!");
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vapidKey),
+      });
+      const json = sub.toJSON();
+      await apiFetch("/api/notifications/push-subscribe", {
+        method: "POST",
+        body: JSON.stringify(json),
+      });
+      setPushStatus("Push alerts enabled for this device!");
+    } catch (err) {
+      setPushStatus((err as Error).message || "Could not subscribe to push notifications.");
+    }
   };
 
   return (

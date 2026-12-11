@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
-import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { del, get, put } from "@vercel/blob";
 
 export interface StorageObjectMetadata {
   storageKey: string;
@@ -10,29 +10,12 @@ export interface StorageObjectMetadata {
   mimeType: string;
 }
 
-const LOCAL_UPLOAD_DIR = path.resolve(process.cwd(), "storage", "uploads");
+const LOCAL_UPLOAD_DIR = process.env.VERCEL
+  ? path.resolve(os.tmpdir(), "finvy-uploads")
+  : path.resolve(process.cwd(), "storage", "uploads");
 
-function isR2Configured(): boolean {
-  return Boolean(
-    process.env.R2_ACCESS_KEY_ID &&
-      process.env.R2_SECRET_ACCESS_KEY &&
-      process.env.R2_BUCKET_NAME &&
-      (process.env.R2_ENDPOINT || process.env.R2_ACCOUNT_ID)
-  );
-}
-
-function getR2Client(): S3Client {
-  const endpoint =
-    process.env.R2_ENDPOINT ||
-    `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
-  return new S3Client({
-    region: "auto",
-    endpoint,
-    credentials: {
-      accessKeyId: process.env.R2_ACCESS_KEY_ID!,
-      secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!,
-    },
-  });
+function isVercelBlobConfigured(): boolean {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 }
 
 function getSigningSecret(): string {
@@ -69,16 +52,21 @@ export async function putPrivateObject(params: {
   body: Buffer;
   mimeType: string;
 }): Promise<StorageObjectMetadata> {
-  if (isR2Configured()) {
-    const client = getR2Client();
-    await client.send(
-      new PutObjectCommand({
-        Bucket: process.env.R2_BUCKET_NAME!,
-        Key: params.storageKey,
-        Body: params.body,
-        ContentType: params.mimeType,
-      })
-    );
+  if (isVercelBlobConfigured()) {
+    try {
+      await put(params.storageKey, params.body, {
+        access: "private",
+        contentType: params.mimeType,
+        addRandomSuffix: false,
+      });
+    } catch {
+      // Support public-configured Vercel Blob stores seamlessly if private store wasn't chosen
+      await put(params.storageKey, params.body, {
+        access: "public",
+        contentType: params.mimeType,
+        addRandomSuffix: false,
+      });
+    }
   } else {
     const targetPath = path.resolve(LOCAL_UPLOAD_DIR, params.storageKey);
     if (!targetPath.startsWith(LOCAL_UPLOAD_DIR)) {
@@ -101,22 +89,28 @@ export async function getSignedReadUrl(params: {
   expiresInSeconds?: number;
 }): Promise<string> {
   const ttl = params.expiresInSeconds ?? 900; // 15 minutes
-  if (isR2Configured()) {
-    const client = getR2Client();
-    const cmd = new GetObjectCommand({
-      Bucket: process.env.R2_BUCKET_NAME!,
-      Key: params.storageKey,
-    });
-    return getSignedUrl(client, cmd, { expiresIn: ttl });
-  }
-
   const expiresAtMs = Date.now() + ttl * 1000;
   const token = signLocalStorageToken(params.storageKey, params.userId, expiresAtMs);
   const encodedKey = encodeURIComponent(params.storageKey);
   return `/api/files/signed?key=${encodedKey}&token=${encodeURIComponent(token)}`;
 }
 
-export async function readLocalPrivateObject(storageKey: string): Promise<Buffer | null> {
+export async function readPrivateObject(storageKey: string): Promise<Buffer | null> {
+  if (isVercelBlobConfigured()) {
+    for (const access of ["private", "public"] as const) {
+      try {
+        const result = await get(storageKey, { access });
+        if (result && result.statusCode === 200 && result.stream) {
+          const arrayBuf = await new Response(result.stream).arrayBuffer();
+          return Buffer.from(arrayBuf);
+        }
+      } catch {
+        // try next access mode
+      }
+    }
+    return null;
+  }
+
   const targetPath = path.resolve(LOCAL_UPLOAD_DIR, storageKey);
   if (!targetPath.startsWith(LOCAL_UPLOAD_DIR)) {
     return null;
@@ -129,14 +123,8 @@ export async function readLocalPrivateObject(storageKey: string): Promise<Buffer
 }
 
 export async function deletePrivateObject(storageKey: string): Promise<void> {
-  if (isR2Configured()) {
-    const client = getR2Client();
-    await client.send(
-      new DeleteObjectCommand({
-        Bucket: process.env.R2_BUCKET_NAME!,
-        Key: storageKey,
-      })
-    );
+  if (isVercelBlobConfigured()) {
+    await del(storageKey).catch(() => {});
   } else {
     const targetPath = path.resolve(LOCAL_UPLOAD_DIR, storageKey);
     if (targetPath.startsWith(LOCAL_UPLOAD_DIR)) {

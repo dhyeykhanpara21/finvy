@@ -6,7 +6,7 @@ import { requireAuth, type AppVariables } from "../middleware/auth";
 import {
   getSignedReadUrl,
   putPrivateObject,
-  readLocalPrivateObject,
+  readPrivateObject,
   verifyLocalStorageToken,
 } from "../services/storage";
 import { runReceiptOcr } from "../services/ocr";
@@ -206,7 +206,7 @@ signedFileRoutes.get("/signed", async (c) => {
     return c.json({ error: "Invalid or expired signed URL" }, 403);
   }
 
-  const data = await readLocalPrivateObject(key);
+  const data = await readPrivateObject(key);
   if (!data) {
     return c.json({ error: "File not found" }, 404);
   }

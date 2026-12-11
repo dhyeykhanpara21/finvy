@@ -1,6 +1,6 @@
 # FINVY — Your Money. Your Control.
 
-A premium, high-performance **iOS-first Progressive Web App (PWA)** personal finance application built with **React + Vite + TypeScript + Tailwind CSS**, **Hono REST API**, **Better Auth**, **Turso (libSQL) + Drizzle ORM**, and **Cloudflare R2** private object storage.
+A premium, high-performance **iOS-first Progressive Web App (PWA)** personal finance application built with **React + Vite + TypeScript + Tailwind CSS**, **Hono REST API**, **Better Auth**, **Turso (libSQL) + Drizzle ORM**, and **Vercel Blob** private object storage (with local HMAC-signed fallback).
 
 ---
 
@@ -10,8 +10,8 @@ A premium, high-performance **iOS-first Progressive Web App (PWA)** personal fin
 - **Backend (`server/` & `api/index.ts`)**: Hono REST API running on Node.js locally (`server/dev.ts`) and Vercel Serverless Functions (`api/index.ts`).
 - **Database (`server/db/`)**: Turso (`@libsql/client`) + Drizzle ORM (`drizzle-orm/libsql`) + Drizzle Kit migrations (`drizzle/`).
 - **Authentication (`server/auth.ts`)**: Better Auth with Drizzle SQLite/libSQL adapter supporting Email/Password, Google OAuth, Password Reset, Email Verification, Multi-Session Revocation, and Account Deletion.
-- **Storage (`server/services/storage.ts`)**: Cloudflare R2 S3-compatible private bucket with signed URLs (`@aws-sdk/s3-request-presigner`), with an automatic local HMAC-signed private disk fallback (`./storage/uploads`) when `R2_*` credentials are unset.
-- **OCR (`server/services/ocr.ts`)**: Pluggable receipt OCR supporting built-in `tesseract.js` + Indian receipt parser (`merchant`, `amount`, `date`, `lineItems`, `suggestedCategory`) or optional Gemini Vision API (`OCR_PROVIDER=gemini`).
+- **Storage (`server/services/storage.ts`)**: Vercel Blob (`@vercel/blob`) private object storage served behind tenant-verified HMAC-signed URLs (`/api/files/signed`), with an automatic local private disk fallback (`./storage/uploads`) when `BLOB_READ_WRITE_TOKEN` is unset.
+- **OCR (`server/services/ocr.ts`)**: Built-in zero-API-key receipt OCR using `tesseract.js` (cached in `os.tmpdir()` for serverless compatibility) + Indian receipt parser (`merchant`, `amount`, `date`, `lineItems`, `suggestedCategory`) and PDF text extraction.
 
 ---
 
@@ -85,7 +85,62 @@ npm run build
 
 ---
 
-## Database Migrations & Production Deployment (Vercel + Turso + Cloudflare R2)
+## Environment Variables Guide (Where to Get Every Key)
+
+Copy `.env.example` to `.env` locally, and add the same variables in **Vercel → Project → Settings → Environment Variables** for production.
+
+> **Required vs Optional:** Only `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `BETTER_AUTH_SECRET`, and `BETTER_AUTH_URL` are required in production. All keys below are optional in development and unlock specific integrations when provided.
+
+### 1. Google OAuth (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`)
+Enables **Continue with Google** on the Sign In screen.
+1. Open [Google Cloud Console](https://console.cloud.google.com/) → create or select a project.
+2. Go to **APIs & Services → OAuth consent screen** → choose **External**, fill in app name (`FINVY`) and support email, and save.
+3. Go to **APIs & Services → Credentials → + Create Credentials → OAuth client ID**.
+4. Choose **Web application**.
+5. Under **Authorized JavaScript origins**, add:
+   - `http://localhost:5173` (local dev)
+   - `https://your-app.vercel.app` (production)
+6. Under **Authorized redirect URIs**, add Better Auth's callback URL:
+   - `http://localhost:5173/api/auth/callback/google`
+   - `https://your-app.vercel.app/api/auth/callback/google`
+7. Click **Create** and copy the **Client ID** (`GOOGLE_CLIENT_ID`) and **Client Secret** (`GOOGLE_CLIENT_SECRET`).
+
+---
+
+### 2. Email Verification & Password Reset (`RESEND_API_KEY`, `EMAIL_FROM`)
+Sends real verification and password reset emails (`server/services/email.ts`). If `RESEND_API_KEY` is blank, links are printed to the server console in development.
+1. Sign up or log in at [Resend](https://resend.com/).
+2. Go to **Domains → Add Domain** and verify DNS records for your sending domain (for quick testing without a custom domain, Resend lets you send to your own verified email using `onboarding@resend.dev`).
+3. Go to **API Keys → Create API Key** → choose **Sending access** → copy the key starting with `re_...` into `RESEND_API_KEY`.
+4. Set `EMAIL_FROM` to a sender on your verified domain, e.g. `FINVY <no-reply@yourdomain.com>` (or `FINVY <onboarding@resend.dev>` for testing).
+
+---
+
+### 3. Object Storage (`BLOB_READ_WRITE_TOKEN`, `STORAGE_SIGNING_SECRET`)
+Stores receipt images/PDFs and profile avatars and serves them exclusively through tenant-verified, HMAC-signed URLs (`/api/files/signed`). No Cloudflare or AWS S3 account is needed:
+- **Local Development**: Leave `BLOB_READ_WRITE_TOKEN` blank — files are stored privately under `./storage/uploads` and signed with `STORAGE_SIGNING_SECRET`.
+- **Production on Vercel (Recommended)**:
+  1. Open your project in the [Vercel Dashboard](https://vercel.com/) → **Storage → Create Database → Blob**.
+  2. Choose a store name (e.g., `finvy-uploads`), select **Private** (or Public — FINVY proxies all downloads through `/api/files/signed`), and connect it to your project.
+  3. Vercel automatically injects `BLOB_READ_WRITE_TOKEN` into your environment variables (copy it into `.env` if you want to test Vercel Blob locally too).
+
+---
+
+### 4. Web Push Notifications (`VITE_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`)
+Enables Web Push subscriptions on supported browsers and installed iOS 16.4+ Home Screen PWAs (`server/routes/notifications.ts` & `src/pages/NotificationsPage.tsx`).
+1. Generate a VAPID key pair once in your terminal:
+   ```bash
+   npx web-push generate-vapid-keys
+   ```
+2. Copy the printed **Public Key** into `VITE_VAPID_PUBLIC_KEY`.
+3. Copy the printed **Private Key** into `VAPID_PRIVATE_KEY` (keep this server-only; never prefix it with `VITE_`).
+4. Set `VAPID_SUBJECT` to a contact URI such as `mailto:support@yourdomain.com`.
+
+> **Receipt OCR** works out of the box with **zero API keys** using built-in `tesseract.js` + PDF text extraction (`server/services/ocr.ts`).
+
+---
+
+## Database Migrations & Production Deployment (Vercel + Turso + Vercel Blob)
 
 1. **Provision Turso Database**:
    ```bash
@@ -98,9 +153,9 @@ npm run build
    npm run db:migrate
    ```
 
-2. **Provision Cloudflare R2 Bucket**:
-   Create a private bucket (e.g., `finvy-receipts`) and API token, then set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, and `STORAGE_SIGNING_SECRET`.
+2. **Connect Vercel Blob (Optional for Durable File Uploads)**:
+   In **Vercel Dashboard → Storage → Blob**, create a Blob store and connect it to your project (`BLOB_READ_WRITE_TOKEN` is added automatically).
 
 3. **Deploy to Vercel**:
    `vercel.json` routes `/api/*` to `api/index.ts` (Hono Vercel Node runtime) and serves the Vite SPA from `dist/`.
-   Configure all production environment variables from `.env.example` (including a strong `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, and optional `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, and VAPID keys).
+   Configure your production environment variables (`TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `STORAGE_SIGNING_SECRET`, and optional `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, and VAPID keys).
