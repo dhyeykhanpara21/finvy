@@ -36,6 +36,43 @@ export function getSafeDbHost(): string | null {
   }
 }
 
+function isRequestLike(input: RequestInfo | URL): input is Request {
+  return (
+    typeof input === "object" &&
+    input !== null &&
+    !(input instanceof URL) &&
+    "url" in input &&
+    "method" in input &&
+    "headers" in input
+  );
+}
+
+function createVercelSafeFetch(authToken?: string): typeof fetch {
+  return async (input, init) => {
+    if (isRequestLike(input)) {
+      const headers: Record<string, string> = {};
+      input.headers.forEach((value, key) => {
+        headers[key] = value;
+      });
+      if (authToken) {
+        delete headers["authorization"];
+        delete headers["Authorization"];
+        headers["Authorization"] = `Bearer ${authToken}`;
+      }
+      const body =
+        input.method !== "GET" && input.method !== "HEAD"
+          ? await input.arrayBuffer()
+          : undefined;
+      return globalThis.fetch(input.url, {
+        method: input.method,
+        headers,
+        body,
+      });
+    }
+    return globalThis.fetch(input, init);
+  };
+}
+
 export function createDbClient(
   url: string = resolveDefaultDbUrl(),
   authToken: string | undefined = sanitizeEnvValue(process.env.TURSO_AUTH_TOKEN)
@@ -46,10 +83,12 @@ export function createDbClient(
     cleanUrl.startsWith("libsql://") || cleanUrl.startsWith("https://") || cleanUrl.startsWith("http://");
 
   if (isRemote) {
-    // Pure HTTP/Web client avoids native libsql .node binary issues in Vercel Serverless Functions
+    // Pure HTTP/Web client avoids native libsql .node binary issues in Vercel Serverless Functions;
+    // custom fetch unwraps Request objects so Vercel's fetch wrapper preserves the Authorization header.
     const client = createWebClient({
       url: cleanUrl,
       authToken: cleanToken || undefined,
+      fetch: createVercelSafeFetch(cleanToken),
     });
     const db = drizzleWeb(client, { schema }) as unknown as AppDb;
     return { client, db };
