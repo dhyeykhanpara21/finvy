@@ -1,9 +1,9 @@
 import "dotenv/config";
 import crypto from "node:crypto";
 import { eq } from "drizzle-orm";
-import { db } from "./index";
-import { runMigrations } from "./migrate";
-import { auth } from "../auth";
+import { db } from "./index.js";
+import { runMigrations } from "./migrate.js";
+import { auth } from "../auth.js";
 import {
   budgets,
   categories,
@@ -13,11 +13,11 @@ import {
   recurringTransactions,
   savingsGoals,
   user as userTable,
-} from "./schema";
-import { ensureUserProvisioned } from "./provision";
-import { executeAtomicTransfer, recordTransactionWithBalance } from "../services/ledger";
-import { calculateReducingBalanceEmi, generateEmiSchedule } from "../../shared/emi";
-import { getMonthDateRange, getZonedMonthKey } from "../../shared/dates";
+} from "./schema.js";
+import { ensureUserProvisioned } from "./provision.js";
+import { executeAtomicTransfer, recordTransactionWithBalance } from "../services/ledger.js";
+import { calculateReducingBalanceEmi, generateEmiSchedule } from "../../shared/emi.js";
+import { getMonthDateRange, getZonedMonthKey } from "../../shared/dates.js";
 
 async function seedDemo() {
   if (process.env.NODE_ENV === "production") {

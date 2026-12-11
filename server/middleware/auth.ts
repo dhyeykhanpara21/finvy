@@ -1,7 +1,7 @@
 import type { MiddlewareHandler } from "hono";
-import type { AppAuth } from "../auth";
-import type { AppDb } from "../db";
-import { ensureUserProvisioned } from "../db/provision";
+import type { AppAuth } from "../auth.js";
+import type { AppDb } from "../db/index.js";
+import { ensureUserProvisioned } from "../db/provision.js";
 
 export interface AppVariables {
   db: AppDb;

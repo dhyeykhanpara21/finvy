@@ -4,7 +4,7 @@ import {
   PAYMENT_METHODS,
   RECURRING_FREQUENCIES,
   TRANSACTION_TYPES,
-} from "./constants";
+} from "./constants.js";
 
 export const createAccountSchema = z.object({
   name: z.string().trim().min(1, "Account name is required").max(80),

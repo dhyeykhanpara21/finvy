@@ -1,11 +1,11 @@
 import { Hono } from "hono";
 import { and, asc, desc, eq, gte, like, lte, or, sql } from "drizzle-orm";
-import { categories, financialAccounts, receipts, transactions } from "../db/schema";
-import { requireAuth, type AppVariables } from "../middleware/auth";
-import { createTransactionSchema, updateTransactionSchema } from "../../shared/validators";
-import { getSignedLedgerDelta, recordTransactionWithBalance } from "../services/ledger";
-import { getSignedReadUrl } from "../services/storage";
-import { writeAuditLog } from "../services/audit";
+import { categories, financialAccounts, receipts, transactions } from "../db/schema.js";
+import { requireAuth, type AppVariables } from "../middleware/auth.js";
+import { createTransactionSchema, updateTransactionSchema } from "../../shared/validators.js";
+import { getSignedLedgerDelta, recordTransactionWithBalance } from "../services/ledger.js";
+import { getSignedReadUrl } from "../services/storage.js";
+import { writeAuditLog } from "../services/audit.js";
 
 export const transactionRoutes = new Hono<{ Variables: AppVariables }>();
 

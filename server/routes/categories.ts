@@ -2,8 +2,8 @@ import crypto from "node:crypto";
 import { Hono } from "hono";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { categories } from "../db/schema";
-import { requireAuth, type AppVariables } from "../middleware/auth";
+import { categories } from "../db/schema.js";
+import { requireAuth, type AppVariables } from "../middleware/auth.js";
 
 export const categoryRoutes = new Hono<{ Variables: AppVariables }>();
 

@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
-import { auditLogs } from "../db/schema";
-import type { AppDb } from "../db";
+import { auditLogs } from "../db/schema.js";
+import type { AppDb } from "../db/index.js";
 
 export async function writeAuditLog(
   db: AppDb,

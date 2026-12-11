@@ -1,11 +1,11 @@
 import crypto from "node:crypto";
 import { Hono } from "hono";
 import { and, desc, eq } from "drizzle-orm";
-import { financialAccounts, transactions } from "../db/schema";
-import { requireAuth, type AppVariables } from "../middleware/auth";
-import { createAccountSchema, updateAccountSchema } from "../../shared/validators";
-import { reconcileAccountBalance, recordTransactionWithBalance } from "../services/ledger";
-import { writeAuditLog } from "../services/audit";
+import { financialAccounts, transactions } from "../db/schema.js";
+import { requireAuth, type AppVariables } from "../middleware/auth.js";
+import { createAccountSchema, updateAccountSchema } from "../../shared/validators.js";
+import { reconcileAccountBalance, recordTransactionWithBalance } from "../services/ledger.js";
+import { writeAuditLog } from "../services/audit.js";
 import { z } from "zod";
 
 export const accountRoutes = new Hono<{ Variables: AppVariables }>();

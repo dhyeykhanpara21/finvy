@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { serve } from "@hono/node-server";
-import { app } from "./app";
-import { runMigrations } from "./db/migrate";
+import { app } from "./app.js";
+import { runMigrations } from "./db/migrate.js";
 
 const port = Number(process.env.API_PORT || 8787);
 

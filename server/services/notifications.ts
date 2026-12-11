@@ -9,10 +9,10 @@ import {
   profiles,
   recurringTransactions,
   transactions,
-} from "../db/schema";
-import type { AppDb } from "../db";
-import { getZonedTodayIso } from "../../shared/dates";
-import { formatCurrency } from "../../shared/money";
+} from "../db/schema.js";
+import type { AppDb } from "../db/index.js";
+import { getZonedTodayIso } from "../../shared/dates.js";
+import { formatCurrency } from "../../shared/money.js";
 
 export async function refreshUserNotifications(db: AppDb, userId: string): Promise<void> {
   const [profile] = await db

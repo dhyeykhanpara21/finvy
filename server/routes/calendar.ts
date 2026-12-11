@@ -1,8 +1,8 @@
 import { Hono } from "hono";
 import { and, eq, gte, lte } from "drizzle-orm";
-import { emiInstallments, loans, recurringTransactions } from "../db/schema";
-import { requireAuth, type AppVariables } from "../middleware/auth";
-import { getMonthDateRange, getZonedMonthKey } from "../../shared/dates";
+import { emiInstallments, loans, recurringTransactions } from "../db/schema.js";
+import { requireAuth, type AppVariables } from "../middleware/auth.js";
+import { getMonthDateRange, getZonedMonthKey } from "../../shared/dates.js";
 
 export const calendarRoutes = new Hono<{ Variables: AppVariables }>();
 

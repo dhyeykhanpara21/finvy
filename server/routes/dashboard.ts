@@ -9,14 +9,14 @@ import {
   profiles,
   savingsGoals,
   transactions,
-} from "../db/schema";
-import { requireAuth, type AppVariables } from "../middleware/auth";
+} from "../db/schema.js";
+import { requireAuth, type AppVariables } from "../middleware/auth.js";
 import {
   getInclusiveRangeBounds,
   getMonthDateRange,
   getZonedMonthKey,
   getZonedTodayIso,
-} from "../../shared/dates";
+} from "../../shared/dates.js";
 
 export const dashboardRoutes = new Hono<{ Variables: AppVariables }>();
 

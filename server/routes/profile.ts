@@ -1,11 +1,11 @@
 import crypto from "node:crypto";
 import { Hono } from "hono";
 import { and, eq } from "drizzle-orm";
-import { profiles, user as userTable } from "../db/schema";
-import { requireAuth, type AppVariables } from "../middleware/auth";
-import { updateProfileSchema } from "../../shared/validators";
-import { getSignedReadUrl, putPrivateObject } from "../services/storage";
-import { writeAuditLog } from "../services/audit";
+import { profiles, user as userTable } from "../db/schema.js";
+import { requireAuth, type AppVariables } from "../middleware/auth.js";
+import { updateProfileSchema } from "../../shared/validators.js";
+import { getSignedReadUrl, putPrivateObject } from "../services/storage.js";
+import { writeAuditLog } from "../services/audit.js";
 
 export const profileRoutes = new Hono<{ Variables: AppVariables }>();
 

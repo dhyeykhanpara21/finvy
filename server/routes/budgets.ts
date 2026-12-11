@@ -1,10 +1,10 @@
 import crypto from "node:crypto";
 import { Hono } from "hono";
 import { and, desc, eq, gte, lte } from "drizzle-orm";
-import { budgetCategories, budgets, categories, transactions } from "../db/schema";
-import { requireAuth, type AppVariables } from "../middleware/auth";
-import { createBudgetSchema } from "../../shared/validators";
-import { writeAuditLog } from "../services/audit";
+import { budgetCategories, budgets, categories, transactions } from "../db/schema.js";
+import { requireAuth, type AppVariables } from "../middleware/auth.js";
+import { createBudgetSchema } from "../../shared/validators.js";
+import { writeAuditLog } from "../services/audit.js";
 
 export const budgetRoutes = new Hono<{ Variables: AppVariables }>();
 

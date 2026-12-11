@@ -2,9 +2,9 @@ import crypto from "node:crypto";
 import { Hono } from "hono";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { notifications, pushSubscriptions } from "../db/schema";
-import { requireAuth, type AppVariables } from "../middleware/auth";
-import { refreshUserNotifications } from "../services/notifications";
+import { notifications, pushSubscriptions } from "../db/schema.js";
+import { requireAuth, type AppVariables } from "../middleware/auth.js";
+import { refreshUserNotifications } from "../services/notifications.js";
 
 export const notificationRoutes = new Hono<{ Variables: AppVariables }>();
 

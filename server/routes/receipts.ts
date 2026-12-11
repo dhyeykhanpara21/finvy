@@ -1,16 +1,16 @@
 import crypto from "node:crypto";
 import { Hono } from "hono";
 import { and, desc, eq } from "drizzle-orm";
-import { receipts } from "../db/schema";
-import { requireAuth, type AppVariables } from "../middleware/auth";
+import { receipts } from "../db/schema.js";
+import { requireAuth, type AppVariables } from "../middleware/auth.js";
 import {
   getSignedReadUrl,
   putPrivateObject,
   readPrivateObject,
   verifyLocalStorageToken,
-} from "../services/storage";
-import { runReceiptOcr } from "../services/ocr";
-import { writeAuditLog } from "../services/audit";
+} from "../services/storage.js";
+import { runReceiptOcr } from "../services/ocr.js";
+import { writeAuditLog } from "../services/audit.js";
 
 export const receiptRoutes = new Hono<{ Variables: AppVariables }>();
 

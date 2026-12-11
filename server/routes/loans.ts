@@ -7,12 +7,12 @@ import {
   financialAccounts,
   loans,
   transactions,
-} from "../db/schema";
-import { requireAuth, type AppVariables } from "../middleware/auth";
-import { createLoanSchema, payEmiSchema, prepayLoanSchema } from "../../shared/validators";
-import { calculateReducingBalanceEmi, generateEmiSchedule } from "../../shared/emi";
-import { writeAuditLog } from "../services/audit";
-import { getZonedTodayIso } from "../../shared/dates";
+} from "../db/schema.js";
+import { requireAuth, type AppVariables } from "../middleware/auth.js";
+import { createLoanSchema, payEmiSchema, prepayLoanSchema } from "../../shared/validators.js";
+import { calculateReducingBalanceEmi, generateEmiSchedule } from "../../shared/emi.js";
+import { writeAuditLog } from "../services/audit.js";
+import { getZonedTodayIso } from "../../shared/dates.js";
 
 export const loanRoutes = new Hono<{ Variables: AppVariables }>();
 

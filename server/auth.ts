@@ -1,8 +1,8 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { db as defaultDb, schema, type AppDb } from "./db";
-import { ensureUserProvisioned } from "./db/provision";
-import { sendTransactionalEmail } from "./services/email";
+import { db as defaultDb, schema, type AppDb } from "./db/index.js";
+import { ensureUserProvisioned } from "./db/provision.js";
+import { sendTransactionalEmail } from "./services/email.js";
 
 export function createAuth(database: AppDb = defaultDb) {
   const googleConfigured = Boolean(

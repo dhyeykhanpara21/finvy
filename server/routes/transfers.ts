@@ -1,10 +1,10 @@
 import { Hono } from "hono";
 import { and, desc, eq, sql } from "drizzle-orm";
-import { financialAccounts, financialTransfers, transactions } from "../db/schema";
-import { requireAuth, type AppVariables } from "../middleware/auth";
-import { createTransferSchema } from "../../shared/validators";
-import { executeAtomicTransfer } from "../services/ledger";
-import { writeAuditLog } from "../services/audit";
+import { financialAccounts, financialTransfers, transactions } from "../db/schema.js";
+import { requireAuth, type AppVariables } from "../middleware/auth.js";
+import { createTransferSchema } from "../../shared/validators.js";
+import { executeAtomicTransfer } from "../services/ledger.js";
+import { writeAuditLog } from "../services/audit.js";
 
 export const transferRoutes = new Hono<{ Variables: AppVariables }>();
 

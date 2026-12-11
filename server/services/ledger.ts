@@ -6,9 +6,9 @@ import {
   transactions,
   categories,
   receipts,
-} from "../db/schema";
-import type { AppDb } from "../db";
-import { writeAuditLog } from "./audit";
+} from "../db/schema.js";
+import type { AppDb } from "../db/index.js";
+import { writeAuditLog } from "./audit.js";
 
 export function getSignedLedgerDelta(type: string, amountMinor: number): number {
   switch (type) {

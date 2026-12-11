@@ -1,5 +1,5 @@
 import os from "node:os";
-import { toMinorUnits } from "../../shared/money";
+import { toMinorUnits } from "../../shared/money.js";
 
 export interface ExtractedReceiptData {
   merchant: string;

@@ -1,11 +1,11 @@
 import crypto from "node:crypto";
 import { Hono } from "hono";
 import { and, asc, eq } from "drizzle-orm";
-import { categories, financialAccounts, recurringTransactions } from "../db/schema";
-import { requireAuth, type AppVariables } from "../middleware/auth";
-import { createRecurringSchema } from "../../shared/validators";
-import { recordTransactionWithBalance } from "../services/ledger";
-import { addMonthsIsoDate } from "../../shared/emi";
+import { categories, financialAccounts, recurringTransactions } from "../db/schema.js";
+import { requireAuth, type AppVariables } from "../middleware/auth.js";
+import { createRecurringSchema } from "../../shared/validators.js";
+import { recordTransactionWithBalance } from "../services/ledger.js";
+import { addMonthsIsoDate } from "../../shared/emi.js";
 
 export const recurringRoutes = new Hono<{ Variables: AppVariables }>();
 

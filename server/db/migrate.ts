@@ -1,7 +1,7 @@
 import "dotenv/config";
 import path from "node:path";
 import { migrate } from "drizzle-orm/libsql/migrator";
-import { client, db, type AppDb } from "./index";
+import { client, db, type AppDb } from "./index.js";
 
 export async function runMigrations(targetDb: AppDb = db, targetClient = client): Promise<void> {
   await targetClient.execute("PRAGMA foreign_keys = ON;");

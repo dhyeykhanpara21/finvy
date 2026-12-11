@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 import { eq } from "drizzle-orm";
-import { categories, profiles } from "./schema";
-import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from "../../shared/constants";
-import type { AppDb } from "./index";
+import { categories, profiles } from "./schema.js";
+import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from "../../shared/constants.js";
+import type { AppDb } from "./index.js";
 
 export async function ensureUserProvisioned(
   db: AppDb,

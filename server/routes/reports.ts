@@ -6,10 +6,10 @@ import {
   financialAccounts,
   profiles,
   transactions,
-} from "../db/schema";
-import { requireAuth, type AppVariables } from "../middleware/auth";
-import { getInclusiveRangeBounds, getPeriodDateRange } from "../../shared/dates";
-import { formatCurrency } from "../../shared/money";
+} from "../db/schema.js";
+import { requireAuth, type AppVariables } from "../middleware/auth.js";
+import { getInclusiveRangeBounds, getPeriodDateRange } from "../../shared/dates.js";
+import { formatCurrency } from "../../shared/money.js";
 
 export const reportRoutes = new Hono<{ Variables: AppVariables }>();
 

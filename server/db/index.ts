@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { createClient as createWebClient, type Client } from "@libsql/client/web";
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import { drizzle as drizzleWeb } from "drizzle-orm/libsql/web";
-import * as schema from "./schema";
+import * as schema from "./schema.js";
 
 export type AppDb = LibSQLDatabase<typeof schema>;
 
