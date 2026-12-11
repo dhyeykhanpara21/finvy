@@ -83,16 +83,52 @@ export function createApp(deps?: { db?: AppDb; auth?: AppAuth }) {
     }
 
     const rawToken = process.env.TURSO_AUTH_TOKEN?.trim().replace(/^["']|["']$/g, "") || "";
+    let tursoTokenIat: number | null = null;
+    if (rawToken.split(".").length === 3) {
+      try {
+        const payload = JSON.parse(
+          Buffer.from(rawToken.split(".")[1], "base64url").toString("utf8")
+        ) as { iat?: number };
+        if (typeof payload.iat === "number") tursoTokenIat = payload.iat;
+      } catch {
+        // ignore invalid base64
+      }
+    }
+
+    let tursoDirectProbe: { status?: number; body?: string; error?: string } | undefined;
+    const safeHost = getSafeDbHost();
+    if (!tursoConnected && safeHost && safeHost !== "invalid-url") {
+      try {
+        const probeRes = await fetch(`https://${safeHost}/v2/pipeline`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(rawToken ? { Authorization: `Bearer ${rawToken}` } : {}),
+          },
+          body: JSON.stringify({ requests: [{ type: "execute", stmt: { sql: "SELECT 1" } }] }),
+        });
+        const probeBody = (await probeRes.text()).slice(0, 300);
+        tursoDirectProbe = { status: probeRes.status, body: probeBody };
+      } catch (probeErr) {
+        tursoDirectProbe = {
+          error: probeErr instanceof Error ? probeErr.message : "Probe failed",
+        };
+      }
+    }
+
     return c.json({
       status: "ok",
       service: "finvy-api",
       tursoConfigured: Boolean(process.env.TURSO_DATABASE_URL?.trim()),
       tursoTokenPresent: Boolean(rawToken),
       tursoTokenLooksJwt: rawToken.startsWith("eyJ") && rawToken.split(".").length === 3,
+      tursoTokenLength: rawToken.length,
+      tursoTokenIat,
       tursoConnected,
       tursoSchemaReady,
-      tursoHost: getSafeDbHost(),
+      tursoHost: safeHost,
       ...(tursoError ? { tursoError } : {}),
+      ...(tursoDirectProbe ? { tursoDirectProbe } : {}),
       googleOAuthEnabled: Boolean(
         process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim()
       ),
