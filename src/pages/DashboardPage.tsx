@@ -341,14 +341,12 @@ export default function DashboardPage({
             </Link>
           </div>
 
-          {/* 5-Column Quick Actions: iOS circular dark discs + crisp 1.5px white outline glyphs */}
+          {/* Quick Actions: iOS circular dark discs + crisp 1.5px white outline glyphs */}
           <section className="space-y-3 pt-1">
             <h2 className="text-sm font-semibold">Quick Actions</h2>
-            <div className="grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               {[
                 { label: "Expense", icon: WalletGlyph, to: "/add/expense" },
-                { label: "Send", icon: SendGlyph, to: "/transfer" },
-                { label: "Receive", icon: ReceiveGlyph, to: "/add/income" },
                 { label: "Scan", icon: ScanLine, to: "/scan-receipt" },
                 { label: "EMIs", icon: GridFourGlyph, to: "/loans" },
               ].map((qa) => {
