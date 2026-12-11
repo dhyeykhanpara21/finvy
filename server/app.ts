@@ -66,13 +66,29 @@ export function createApp(deps?: { db?: AppDb; auth?: AppAuth }) {
       tursoConnected = true;
       tursoSchemaReady = Array.isArray(rows) && rows.length > 0;
     } catch (err) {
-      tursoError = err instanceof Error ? err.message : "Database connection check failed";
+      const parts: string[] = [];
+      let cur: unknown = err;
+      for (let i = 0; i < 4 && cur; i++) {
+        if (cur instanceof Error) {
+          const e = cur as Error & { code?: string; status?: number; cause?: unknown };
+          const meta = [e.code, e.status ? `status=${e.status}` : ""].filter(Boolean).join(" ");
+          parts.push(`${e.name}${meta ? `(${meta})` : ""}: ${e.message}`);
+          cur = e.cause;
+        } else {
+          parts.push(String(cur));
+          break;
+        }
+      }
+      tursoError = parts.join(" -> ") || "Database connection check failed";
     }
 
+    const rawToken = process.env.TURSO_AUTH_TOKEN?.trim().replace(/^["']|["']$/g, "") || "";
     return c.json({
       status: "ok",
       service: "finvy-api",
       tursoConfigured: Boolean(process.env.TURSO_DATABASE_URL?.trim()),
+      tursoTokenPresent: Boolean(rawToken),
+      tursoTokenLooksJwt: rawToken.startsWith("eyJ") && rawToken.split(".").length === 3,
       tursoConnected,
       tursoSchemaReady,
       tursoHost: getSafeDbHost(),

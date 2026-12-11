@@ -1,4 +1,4 @@
-const CACHE_VERSION = "finvy-shell-v2";
+const CACHE_VERSION = "finvy-shell-v3";
 const SHELL_ASSETS = [
   "/",
   "/index.html",
@@ -73,6 +73,14 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  const isStaticAsset =
+    url.pathname.startsWith("/assets/") ||
+    url.pathname.startsWith("/icons/") ||
+    url.pathname.startsWith("/brand/") ||
+    url.pathname === "/manifest.webmanifest" ||
+    url.pathname === "/offline.html";
+  if (!isStaticAsset) return;
+
   // Static assets: stale-while-revalidate
   event.respondWith(
     caches.match(request).then((cached) => {
@@ -89,7 +97,7 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => cached || new Response("", { status: 504 }));
+        .catch(() => cached || Response.error());
       return cached || networkFetch;
     })
   );
