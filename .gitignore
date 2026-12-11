@@ -5,6 +5,8 @@ local.db-shm
 local.db-wal
 .env
 .env.local
+.env.vercel
+.env.*.local
 storage/uploads
 coverage
 .vercel
