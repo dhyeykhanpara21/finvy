@@ -151,7 +151,7 @@ export default function AuthPage({ onAuthSuccess }: { onAuthSuccess: () => void 
             <BrandLogo size="lg" />
           </div>
 
-          <h1 className="text-3xl font-extrabold tracking-tight leading-tight">
+          <h1 className="text-3xl font-bold tracking-tight leading-tight">
             Your Money.
             <br />
             Your Control.
@@ -186,7 +186,7 @@ export default function AuthPage({ onAuthSuccess }: { onAuthSuccess: () => void 
         <div className="pointer-events-none absolute top-1/4 left-1/2 -translate-x-1/2 h-72 w-72 rounded-full bg-[#7C3AED]/25 blur-3xl" />
 
         <div className="relative z-10 max-w-sm mx-auto w-full text-center space-y-6 my-auto">
-          <p className="text-xs font-medium tracking-wider text-[#A4A9C4]">
+          <p className="text-xs font-medium tracking-normal text-[#A4A9C4]">
             Track • Plan • Save • Grow
           </p>
 
@@ -197,7 +197,7 @@ export default function AuthPage({ onAuthSuccess }: { onAuthSuccess: () => void 
               <div className="absolute inset-x-2 top-3 h-34 rounded-2xl bg-gradient-to-br from-[#2563EB]/70 to-[#7C3AED]/80 border border-white/15 rotate-3 backdrop-blur-md shadow-xl" />
               <div className="relative mt-6 h-36 w-full rounded-2xl finvy-hero-card p-4 flex flex-col justify-between text-left border border-white/20 shadow-2xl">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold tracking-widest uppercase text-white/70">
+                  <span className="text-[11px] font-semibold tracking-wide uppercase text-white/70">
                     FINVY VAULT
                   </span>
                   <span className="h-5 w-7 rounded bg-white/15 border border-white/20" />
@@ -216,7 +216,7 @@ export default function AuthPage({ onAuthSuccess }: { onAuthSuccess: () => void 
           </div>
 
           <div className="space-y-2.5">
-            <h1 className="text-3xl font-extrabold tracking-tight leading-tight">
+            <h1 className="text-3xl font-bold tracking-tight leading-tight">
               Take Control
               <br />
               of Your <span className="finvy-gradient-text">Finances</span>

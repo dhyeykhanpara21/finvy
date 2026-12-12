@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --font-heading: "Manrope", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
   --bg-primary: #070914;
   --bg-secondary: #0d1021;
   --bg-card: #13172c;
@@ -32,30 +34,49 @@
   --text-secondary: #58607d;
 }
 
-html,
-body {
-  background-color: var(--bg-primary);
-  background-image:
-    radial-gradient(circle at 85% 8%, rgba(124, 58, 237, 0.16), transparent 40%),
-    radial-gradient(circle at 12% 88%, rgba(22, 139, 255, 0.12), transparent 42%);
-  background-attachment: fixed;
-  color: var(--text-primary);
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  -webkit-tap-highlight-color: transparent;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior-y: contain;
-}
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-primary);
+    background-image:
+      radial-gradient(circle at 85% 8%, rgba(124, 58, 237, 0.16), transparent 40%),
+      radial-gradient(circle at 12% 88%, rgba(22, 139, 255, 0.12), transparent 42%);
+    background-attachment: fixed;
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-weight: 400;
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
 
-h1,
-h2,
-h3,
-h4,
-.font-display {
-  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
-  letter-spacing: -0.02em;
+  button,
+  input,
+  select,
+  textarea,
+  table {
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  .font-display {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+  }
+
+  h3,
+  h4 {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
 }
 
 [data-theme="light"] body {
@@ -116,8 +137,8 @@ h4,
 }
 
 .tabular-nums {
-  font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1, "lnum" 1;
 }
 
