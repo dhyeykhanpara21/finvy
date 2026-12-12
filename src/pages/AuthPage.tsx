@@ -148,7 +148,7 @@ export default function AuthPage({ onAuthSuccess }: { onAuthSuccess: () => void 
 
         <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center max-w-sm mx-auto">
           <div className="mb-20 mt-6">
-            <BrandLogo size="lg" />
+            <BrandLogo size="lg" variant="dark" />
           </div>
 
           <h1 className="text-3xl font-bold tracking-tight leading-tight">
@@ -257,7 +257,7 @@ export default function AuthPage({ onAuthSuccess }: { onAuthSuccess: () => void 
 
       <div className="relative z-10 mx-auto w-full max-w-sm space-y-6">
         <div className="flex flex-col items-center text-center gap-4">
-          <BrandLogo size="lg" />
+          <BrandLogo size="lg" variant="dark" />
           <div>
             <h1 className="text-2xl font-bold">
               {mode === "signin"
