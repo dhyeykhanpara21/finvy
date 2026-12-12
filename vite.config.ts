@@ -29,6 +29,8 @@ export default defineConfig({
         manualChunks: {
           "react-vendor": ["react", "react-dom", "react-router-dom"],
           "query-vendor": ["@tanstack/react-query"],
+          "auth-vendor": ["better-auth/react"],
+          "ui-vendor": ["lucide-react"],
           "charts-vendor": ["recharts"],
           "pdf-vendor": ["jspdf", "jspdf-autotable"],
         },

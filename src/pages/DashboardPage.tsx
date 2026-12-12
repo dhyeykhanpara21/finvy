@@ -19,7 +19,7 @@ import {
 } from "@/components/FintechIcons";
 import { apiFetch } from "@/lib/api";
 import { formatCurrency } from "@shared/money";
-import { formatDisplayDate, getZonedMonthKey } from "@shared/dates";
+import { formatDisplayDate, getMonthDateRange, getZonedMonthKey } from "@shared/dates";
 import { BrandLogo } from "@/components/BrandLogo";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { Card, EmptyState, Input } from "@/components/ui/primitives";
@@ -115,25 +115,31 @@ export default function DashboardPage({
     staleTime: 120_000,
   });
 
+  const activeRange = useMemo(
+    () =>
+      customStart && customEnd
+        ? { startDate: customStart, endDate: customEnd }
+        : getMonthDateRange(month),
+    [month, customStart, customEnd]
+  );
+
   const cashflowQuery = useQuery({
     queryKey: ["reports-cashflow", userId],
     queryFn: () =>
       apiFetch<{
         monthlyTrend: Array<{ month: string; label: string; incomeMinor: number; expenseMinor: number }>;
       }>("/api/reports/cashflow?months=6"),
-    enabled: Boolean(summaryQuery.data),
   });
 
   const categoriesQuery = useQuery({
-    queryKey: ["reports-categories", userId, queryParams],
+    queryKey: ["reports-categories", userId, activeRange.startDate, activeRange.endDate],
     queryFn: () =>
       apiFetch<{
         totalMinor: number;
         breakdown: Array<{ name: string; color: string; amountMinor: number; percentage: number }>;
       }>(
-        `/api/reports/categories?startDate=${summaryQuery.data!.period.startDate}&endDate=${summaryQuery.data!.period.endDate}&type=expense`
+        `/api/reports/categories?startDate=${activeRange.startDate}&endDate=${activeRange.endDate}&type=expense`
       ),
-    enabled: Boolean(summaryQuery.data),
   });
 
   const toggleBalanceVisibility = () => {
