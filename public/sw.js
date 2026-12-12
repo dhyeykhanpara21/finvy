@@ -1,12 +1,12 @@
-const CACHE_VERSION = "finvy-shell-v4";
+const CACHE_VERSION = "finvy-shell-v5";
 const SHELL_ASSETS = [
   "/",
   "/index.html",
   "/offline.html",
-  "/manifest.webmanifest",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
-  "/icons/apple-touch-icon.png",
+  "/manifest.webmanifest?v=2",
+  "/icons/icon-192.png?v=2",
+  "/icons/icon-512.png?v=2",
+  "/icons/apple-touch-icon.png?v=2",
   "/brand/finvy-logo-dark.png",
   "/brand/finvy-logo-light.png",
 ];
