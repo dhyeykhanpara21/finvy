@@ -10,3 +10,4 @@ local.db-wal
 storage/uploads
 coverage
 .vercel
+graphify-out/
