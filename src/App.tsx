@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from "react";
+import React, { Component, Suspense, lazy, useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { useSession } from "@/lib/authClient";
@@ -6,22 +6,83 @@ import { apiFetch } from "@/lib/api";
 import { registerServiceWorker } from "@/lib/pwa";
 import { AppShell } from "@/components/AppShell";
 
-const AuthPage = lazy(() => import("@/pages/AuthPage"));
-const DashboardPage = lazy(() => import("@/pages/DashboardPage"));
-const ActivityPage = lazy(() => import("@/pages/ActivityPage"));
-const AccountsPage = lazy(() => import("@/pages/AccountsPage"));
-const AddTransactionPage = lazy(() => import("@/pages/AddTransactionPage"));
-const TransferPage = lazy(() => import("@/pages/TransferPage"));
-const ScanReceiptPage = lazy(() => import("@/pages/ScanReceiptPage"));
-const LoansPage = lazy(() => import("@/pages/LoansPage"));
-const BudgetsPage = lazy(() => import("@/pages/BudgetsPage"));
-const SavingsPage = lazy(() => import("@/pages/SavingsPage"));
-const ReportsPage = lazy(() => import("@/pages/ReportsPage"));
-const CalendarPage = lazy(() => import("@/pages/CalendarPage"));
-const RecurringPage = lazy(() => import("@/pages/RecurringPage"));
-const NotificationsPage = lazy(() => import("@/pages/NotificationsPage"));
-const ProfilePage = lazy(() => import("@/pages/ProfilePage"));
-const SyncQueuePage = lazy(() => import("@/pages/SyncQueuePage"));
+function lazyWithRetry<T extends React.ComponentType<any>>(
+  factory: () => Promise<{ default: T }>
+) {
+  return lazy(async () => {
+    const key = "finvy_chunk_reloaded";
+    try {
+      const mod = await factory();
+      sessionStorage.removeItem(key);
+      return mod;
+    } catch (err) {
+      if (!sessionStorage.getItem(key)) {
+        sessionStorage.setItem(key, "1");
+        window.location.reload();
+      }
+      throw err;
+    }
+  });
+}
+
+const AuthPage = lazyWithRetry(() => import("@/pages/AuthPage"));
+const DashboardPage = lazyWithRetry(() => import("@/pages/DashboardPage"));
+const ActivityPage = lazyWithRetry(() => import("@/pages/ActivityPage"));
+const AccountsPage = lazyWithRetry(() => import("@/pages/AccountsPage"));
+const AddTransactionPage = lazyWithRetry(() => import("@/pages/AddTransactionPage"));
+const TransferPage = lazyWithRetry(() => import("@/pages/TransferPage"));
+const ScanReceiptPage = lazyWithRetry(() => import("@/pages/ScanReceiptPage"));
+const LoansPage = lazyWithRetry(() => import("@/pages/LoansPage"));
+const BudgetsPage = lazyWithRetry(() => import("@/pages/BudgetsPage"));
+const SavingsPage = lazyWithRetry(() => import("@/pages/SavingsPage"));
+const ReportsPage = lazyWithRetry(() => import("@/pages/ReportsPage"));
+const CalendarPage = lazyWithRetry(() => import("@/pages/CalendarPage"));
+const RecurringPage = lazyWithRetry(() => import("@/pages/RecurringPage"));
+const NotificationsPage = lazyWithRetry(() => import("@/pages/NotificationsPage"));
+const ProfilePage = lazyWithRetry(() => import("@/pages/ProfilePage"));
+const SyncQueuePage = lazyWithRetry(() => import("@/pages/SyncQueuePage"));
+
+class AppErrorBoundary extends Component<
+  { children: React.ReactNode },
+  { error: Error | null }
+> {
+  state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-[var(--bg-primary)] text-[var(--text-primary)] px-6 text-center gap-4">
+          <h1 className="text-xl font-bold">Something went wrong</h1>
+          <p className="text-xs text-[var(--text-secondary)] max-w-sm">
+            {this.state.error.message || "This screen failed to render. Reload to fetch the latest version."}
+          </p>
+          <div className="flex gap-3">
+            <button
+              onClick={() => window.location.reload()}
+              className="finvy-gradient rounded-2xl px-5 py-2.5 text-sm font-semibold text-white"
+            >
+              Reload App
+            </button>
+            <button
+              onClick={() => {
+                this.setState({ error: null });
+                window.location.href = "/";
+              }}
+              className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-5 py-2.5 text-sm font-semibold"
+            >
+              Go Home
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -142,10 +203,12 @@ export default function App() {
   }, []);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <AuthenticatedRoutes swUpdateReg={swUpdateReg} />
-      </BrowserRouter>
-    </QueryClientProvider>
+    <AppErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <AuthenticatedRoutes swUpdateReg={swUpdateReg} />
+        </BrowserRouter>
+      </QueryClientProvider>
+    </AppErrorBoundary>
   );
 }

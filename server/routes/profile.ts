@@ -7,6 +7,16 @@ import { updateProfileSchema } from "../../shared/validators.js";
 import { getSignedReadUrl, putPrivateObject } from "../services/storage.js";
 import { writeAuditLog } from "../services/audit.js";
 
+function parseNotificationPrefs(raw: string | null | undefined): Record<string, unknown> {
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
 export const profileRoutes = new Hono<{ Variables: AppVariables }>();
 
 profileRoutes.use("*", requireAuth);
@@ -34,12 +44,7 @@ profileRoutes.get("/", async (c) => {
     });
   }
 
-  let notificationPrefs = {};
-  try {
-    notificationPrefs = JSON.parse(profile.notificationPrefs);
-  } catch {
-    notificationPrefs = {};
-  }
+  const notificationPrefs = parseNotificationPrefs(profile.notificationPrefs);
 
   return c.json({
     profile: {
@@ -93,7 +98,7 @@ profileRoutes.patch("/", async (c) => {
   return c.json({
     profile: {
       ...updated,
-      notificationPrefs: JSON.parse(updated.notificationPrefs),
+      notificationPrefs: parseNotificationPrefs(updated.notificationPrefs),
     },
   });
 });
@@ -140,13 +145,17 @@ profileRoutes.post("/avatar", async (c) => {
 profileRoutes.get("/sessions", async (c) => {
   const auth = c.get("auth");
   const currentSession = c.get("session");
-  const list = await auth.api.listSessions({ headers: c.req.raw.headers });
-  return c.json({
-    sessions: list.map((s) => ({
-      ...s,
-      isCurrent: s.id === currentSession.id,
-    })),
-  });
+  try {
+    const list = await auth.api.listSessions({ headers: c.req.raw.headers });
+    return c.json({
+      sessions: (Array.isArray(list) ? list : []).map((s) => ({
+        ...s,
+        isCurrent: s.id === currentSession.id,
+      })),
+    });
+  } catch {
+    return c.json({ sessions: [] });
+  }
 });
 
 profileRoutes.delete("/sessions/:token", async (c) => {

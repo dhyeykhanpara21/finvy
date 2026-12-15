@@ -1,7 +1,5 @@
-const CACHE_VERSION = "finvy-shell-v5";
+const CACHE_VERSION = "finvy-shell-v7";
 const SHELL_ASSETS = [
-  "/",
-  "/index.html",
   "/offline.html",
   "/manifest.webmanifest?v=2",
   "/icons/icon-192.png?v=2",

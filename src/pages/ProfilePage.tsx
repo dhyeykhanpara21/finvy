@@ -69,6 +69,7 @@ export default function ProfilePage({
   const [currency, setCurrency] = useState("INR");
   const [timezone, setTimezone] = useState("Asia/Kolkata");
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [avatarBroken, setAvatarBroken] = useState(false);
 
   // Change password modal
   const [pwOpen, setPwOpen] = useState(false);
@@ -103,9 +104,10 @@ export default function ProfilePage({
   useEffect(() => {
     const p = profileQuery.data?.profile;
     if (p) {
-      setFullName(p.fullName);
-      setCurrency(p.currency);
-      setTimezone(p.timezone);
+      setFullName(p.fullName || "");
+      setCurrency(p.currency || "INR");
+      setTimezone(p.timezone || "Asia/Kolkata");
+      setAvatarBroken(false);
     }
   }, [profileQuery.data]);
 
@@ -227,11 +229,28 @@ export default function ProfilePage({
         </div>
       )}
 
+      {profileQuery.error && (
+        <Card className="p-4 flex items-center justify-between gap-3 border-[#FF5B70]/40 bg-[#FF5B70]/10">
+          <p className="text-xs text-[#FF5B70]">
+            {(profileQuery.error as Error).message || "Could not load profile details."}
+          </p>
+          <Button size="sm" variant="secondary" onClick={() => void profileQuery.refetch()}>
+            Retry
+          </Button>
+        </Card>
+      )}
+
       {/* User Identity Card */}
       <Card className="flex items-center gap-4">
         <label className="relative flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-2xl finvy-gradient text-xl font-bold text-white">
-          {p?.avatarSignedUrl ? (
-            <img src={p.avatarSignedUrl} alt="Avatar" className="h-full w-full object-cover" />
+          {p?.avatarSignedUrl && !avatarBroken ? (
+            <img
+              src={p.avatarSignedUrl}
+              alt="Avatar"
+              referrerPolicy="no-referrer"
+              onError={() => setAvatarBroken(true)}
+              className="h-full w-full object-cover"
+            />
           ) : (
             <span>{(p?.fullName || "F").slice(0, 1).toUpperCase()}</span>
           )}
@@ -347,11 +366,11 @@ export default function ProfilePage({
               <span>{label}</span>
               <input
                 type="checkbox"
-                checked={Boolean(p.notificationPrefs[key])}
+                checked={Boolean(p.notificationPrefs?.[key])}
                 onChange={(e) =>
                   updateProfileMutation.mutate({
                     notificationPrefs: {
-                      ...p.notificationPrefs,
+                      ...(p.notificationPrefs || {}),
                       [key]: e.target.checked,
                     },
                   })
@@ -376,11 +395,11 @@ export default function ProfilePage({
         </div>
 
         <div className="divide-y divide-[var(--border-subtle)]">
-          {sessionsQuery.data?.sessions.map((s) => (
+          {(Array.isArray(sessionsQuery.data?.sessions) ? sessionsQuery.data.sessions : []).map((s) => (
             <div key={s.id} className="flex items-center justify-between py-2.5 text-xs gap-2">
               <div className="min-w-0">
                 <p className="truncate font-semibold">
-                  {s.userAgent?.slice(0, 48) || "Session"}{" "}
+                  {(s.userAgent || "Session").slice(0, 48)}{" "}
                   {s.isCurrent && <Badge tone="income">Current</Badge>}
                 </p>
                 <p className="text-[var(--text-secondary)]">

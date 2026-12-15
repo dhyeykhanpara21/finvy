@@ -90,6 +90,7 @@ export default function DashboardPage({
   const [hideBalances, setHideBalances] = useState(
     () => localStorage.getItem("finvy_hide_balances") === "1"
   );
+  const [avatarBroken, setAvatarBroken] = useState(false);
 
   const queryParams = useMemo(() => {
     const p = new URLSearchParams({ month });
@@ -185,8 +186,14 @@ export default function DashboardPage({
           aria-label="Profile and alerts"
           className="relative flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#191E38] overflow-hidden"
         >
-          {avatarUrl ? (
-            <img src={avatarUrl} alt={firstName} className="h-full w-full object-cover" />
+          {avatarUrl && !avatarBroken ? (
+            <img
+              src={avatarUrl}
+              alt={firstName}
+              referrerPolicy="no-referrer"
+              onError={() => setAvatarBroken(true)}
+              className="h-full w-full object-cover"
+            />
           ) : (
             <span className="text-sm font-bold text-white">{firstName.slice(0, 1).toUpperCase()}</span>
           )}
